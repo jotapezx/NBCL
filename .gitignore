@@ -1,0 +1,23 @@
+# Backend
+backend/node_modules/
+backend/package-lock.json
+
+# Frontend  
+frontend/node_modules/
+frontend/package-lock.json
+
+# Uploads
+backend/uploads/
+
+# Ambiente
+.env
+.env.local
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE
+.vscode/
+.idea/

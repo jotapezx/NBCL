@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextGen - Gestão de Avarias</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --accent-color: #e74c3c;
+            --success-color: #27ae60;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+        
+        .navbar {
+            background-color: var(--primary-color);
+        }
+        
+        .sidebar {
+            background-color: var(--primary-color);
+            min-height: 100vh;
+            color: white;
+        }
+        
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.8);
+            padding: 0.75rem 1rem;
+            border-radius: 0.25rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .page-content {
+            display: none;
+        }
+        
+        .page-content.active {
+            display: block;
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        
+        .stat-card .value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-section {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .form-section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1055;
+        }
+        
+        .foto-preview {
+            height: 80px;
+            object-fit: cover;
+        }
+        
+        .foto-thumbnail {
+            position: relative;
+            display: inline-block;
+            margin: 5px;
+        }
+        
+        .foto-thumbnail .btn-close {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: white;
+            border-radius: 50%;
+            padding: 2px;
+        }
+
+        #loginPage {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #appContainer {
+            display: none;
+        }
+
+        .progress {
+            background-color: #e9ecef;
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginPage">
+        <div class="card login-card">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <i class="fas fa-rocket fa-3x text-primary mb-3"></i>
+                    <h2 class="card-title">NextGen</h2>
+                    <p class="text-muted">Sistema de Gestão de Avarias</p>
+                </div>
+                
+                <form id="loginForm">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Usuário</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            <input type="text" class="form-control" id="username" placeholder="Digite seu usuário" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Senha</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input type="password" class="form-control" id="password" placeholder="Digite sua senha" required>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-2">
+                        <i class="fas fa-sign-in-alt me-2"></i>
+                        Entrar
+                    </button>
+                </form>
+                
+                <div id="loginAlert" class="alert alert-danger mt-3 d-none" role="alert"></div>
+                
+                <div class="text-center mt-4">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Acesso restrito aos administradores
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="appContainer">
+        <nav class="navbar navbar-expand-lg navbar-dark">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">
+                    <i class="fas fa-rocket me-2"></i>
+                    NextGen - Gestão de Avarias
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <div class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i>
+                            adminpotiguar
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Sair</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-3 col-lg-2 sidebar">
+                    <div class="position-sticky pt-3">
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link active" href="#" data-page="dashboard">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                    Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" data-page="registro">
+                                    <i class="fas fa-clipboard-list"></i>
+                                    Registrar Avarias
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" data-page="lista">
+                                    <i class="fas fa-list"></i>
+                                    Lista de Avarias
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" data-page="relatorios">
+                                    <i class="fas fa-chart-bar"></i>
+                                    Análise & Relatórios
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" data-page="configuracoes">
+                                    <i class="fas fa-cog"></i>
+                                    Configurações
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+
+                    <div id="dashboard" class="page-content active">
+                        <h1 class="h2">Dashboard NextGen</h1>
+                        
+                        <div class="row">
+                            <div class="col-xl-3 col-md-6 mb-4">
+                                <div class="card border-left-primary shadow h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                                    Avarias no Mês</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="totalAvarias">0</div>
+                                            </div>
+                                            <div class="col-auto">
+                                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-xl-3 col-md-6 mb-4">
+                                <div class="card border-left-success shadow h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                                    Valor de Perdas</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="valorPerdas">R$ 0,00</div>
+                                            </div>
+                                            <div class="col-auto">
+                                                <i class="fas fa-dollar-sign fa-2x text-gray-300"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-xl-3 col-md-6 mb-4">
+                                <div class="card border-left-info shadow h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                                    Causa Principal</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="causaPrincipal">Nenhuma</div>
+                                            </div>
+                                            <div class="col-auto">
+                                                <i class="fas fa-search fa-2x text-gray-300"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-xl-3 col-md-6 mb-4">
+                                <div class="card border-left-warning shadow h-100 py-2">
+                                    <div class="card-body">
+                                        <div class="row no-gutters align-items-center">
+                                            <div class="col mr-2">
+                                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                                    Produto Mais Afetado</div>
+                                                <div class="h5 mb-0 font-weight-bold text-gray-800" id="produtoMaisAfetado">Nenhum</div>
+                                            </div>
+                                            <div class="col-auto">
+                                                <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Gráficos -->
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card shadow">
+                                    <div class="card-header">
+                                        <h5 class="card-title mb-0">Avarias por Causa</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="causasChart" height="250"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card shadow">
+                                    <div class="card-header">
+                                        <h5 class="card-title mb-0">Distribuição por Produto</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="produtosChart" height="250"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="card shadow">
+                                    <div class="card-header">
+                                        <h5 class="card-title mb-0">Tendência Mensal</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <canvas id="tendenciaChart" height="100"></canvas>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="registro" class="page-content">
+                        <h1 class="h2">Registrar Nova Avaria</h1>
+                        <div class="card">
+                            <div class="card-body">
+                                <form id="avariaForm">
+                                    <div class="form-section">
+                                        <h3 class="form-section-title">Informações da Avaria</h3>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="dataAvaria" class="form-label">Data da Ocorrência</label>
+                                                <input type="date" class="form-control" id="dataAvaria" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="horaAvaria" class="form-label">Hora da Ocorrência</label>
+                                                <input type="time" class="form-control" id="horaAvaria" required>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="localAvaria" class="form-label">Local da Ocorrência</label>
+                                                <select class="form-select" id="localAvaria" required>
+                                                    <option value="" selected disabled>Carregando locais...</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="funcionario" class="form-label">Funcionário Responsável</label>
+                                                <input type="text" class="form-control" id="funcionario" required>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h3 class="form-section-title">Detalhes do Produto</h3>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="tipoProduto" class="form-label">Tipo de Produto</label>
+                                                <select class="form-select" id="tipoProduto" required>
+                                                    <option value="" selected disabled>Carregando tipos...</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="dimensoes" class="form-label">Dimensões</label>
+                                                <input type="text" class="form-control" id="dimensoes" placeholder="Ex: 60x60 cm" required>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="codigoProduto" class="form-label">Código do Produto</label>
+                                                <input type="text" class="form-control" id="codigoProduto" required>
+                                            </div>
+                                            <div class="col-md-6 mb-3">
+                                                <label for="lote" class="form-label">Número do Lote</label>
+                                                <input type="text" class="form-control" id="lote">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="quantidade" class="form-label">Quantidade de Peças Avariadas</label>
+                                            <input type="number" class="form-control" id="quantidade" min="1" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h3 class="form-section-title">Análise da Avaria</h3>
+                                        <div class="mb-3">
+                                            <label for="tipoAvaria" class="form-label">Tipo de Avaria</label>
+                                                <select class="form-select" id="tipoAvaria" required>
+                                                <option value="" selected disabled>Carregando tipos...</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="causaProvavel" class="form-label">Causa Provável</label>
+                                            <select class="form-select" id="causaProvavel" required>
+                                                <option value="" selected disabled>Carregando causas...</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="descricao" class="form-label">Descrição Detalhada</label>
+                                            <textarea class="form-control" id="descricao" rows="4" required></textarea>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="valorEstimado" class="form-label">Valor Estimado (R$)</label>
+                                            <input type="number" class="form-control" id="valorEstimado" min="0" step="0.01" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="acoesCorretivas" class="form-label">Ações Corretivas</label>
+                                            <textarea class="form-control" id="acoesCorretivas" rows="3"></textarea>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-section">
+                                        <h3 class="form-section-title">Evidências Fotográficas</h3>
+                                        <div class="mb-3">
+                                            <label for="fotos" class="form-label">Fotos da Avaria (máx. 5 imagens)</label>
+                                            <input class="form-control" type="file" id="fotos" multiple accept="image/*">
+                                            <div class="form-text">Selecione até 5 imagens para documentar a avaria. Formatos: JPG, PNG, GIF. Tamanho máximo: 5MB por imagem.</div>
+                                        </div>
+                                        <div id="previewFotos" class="row mt-2"></div>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-save me-2"></i>
+                                        Registrar Avaria
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="lista" class="page-content">
+                        <h1 class="h2">Lista de Avarias</h1>
+                        <div class="card">
+                            <div class="card-body">
+                                <div id="listaAvarias">
+                                    <p class="text-center">Carregando avarias...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="relatorios" class="page-content">
+                        <h1 class="h2">Análise & Relatórios</h1>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-4">
+                                <div class="card shadow h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-file-alt fa-3x text-primary mb-3"></i>
+                                        <h5 class="card-title">Relatório Mensal</h5>
+                                        <p class="card-text">Relatório consolidado do mês atual</p>
+                                        <button class="btn btn-primary" onclick="gerarRelatorioMensal()">Gerar Relatório</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 mb-4">
+                                <div class="card shadow h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-chart-pie fa-3x text-success mb-3"></i>
+                                        <h5 class="card-title">Análise por Causa</h5>
+                                        <p class="card-text">Análise detalhada das causas</p>
+                                        <button class="btn btn-success" onclick="gerarAnaliseCausas()">Gerar Análise</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4 mb-4">
+                                <div class="card shadow h-100">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-dollar-sign fa-3x text-warning mb-3"></i>
+                                        <h5 class="card-title">Relatório Financeiro</h5>
+                                        <p class="card-text">Análise de perdas financeiras</p>
+                                        <button class="btn btn-warning" onclick="gerarRelatorioFinanceiro()">Gerar Relatório</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow mt-4">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Relatório Customizado</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-3">
+                                        <label class="form-label">Data Início</label>
+                                        <input type="date" class="form-control" id="dataInicio">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Data Fim</label>
+                                        <input type="date" class="form-control" id="dataFim">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Causa</label>
+                                        <select class="form-select" id="filtroCausaRelatorio">
+                                            <option value="">Todas as causas</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Local</label>
+                                        <select class="form-select" id="filtroLocalRelatorio">
+                                            <option value="">Todos os locais</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <button class="btn btn-primary" onclick="gerarRelatorioCustomizado()">Gerar Relatório</button>
+                                    <button class="btn btn-success" onclick="exportarParaCSV()">Exportar CSV</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card shadow mt-4">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Resultados</h5>
+                            </div>
+                            <div class="card-body">
+                                <div id="resultadoRelatorio">
+                                    <p class="text-center">Selecione um tipo de relatório para gerar</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="configuracoes" class="page-content">
+                        <h1 class="h2">Configurações</h1>
+                        <div class="card">
+                            <div class="card-body">
+                                <h5>Gestão de Causas</h5>
+                                <div class="mb-3">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="novaCausa" placeholder="Nova causa">
+                                        <button class="btn btn-primary" id="btnAdicionarCausa">Adicionar</button>
+                                    </div>
+                                </div>
+                                <div id="listaCausas">
+                                    <p>Carregando causas...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast align-items-center text-white bg-success border-0" role="alert" id="successToast">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+
+    <script>
+
+        let isAuthenticated = false;
+
+        async function checkAuth() {
+            try {
+                console.log('🔍 Verificando autenticação...');
+                const response = await fetch('/api/check-auth', {
+                    credentials: 'include',
+                    method: 'GET'
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('📊 Status de autenticação:', data);
+                    
+                    if (data.authenticated) {
+                        console.log('✅ Usuário já autenticado');
+                        isAuthenticated = true;
+                        showApp();
+                        initializeApp();
+                    } else {
+                        console.log('❌ Usuário não autenticado');
+                        showLogin();
+                    }
+                } else {
+                    console.log('❌ Erro na verificação de autenticação');
+                    showLogin();
+                }
+            } catch (error) {
+                console.error('💥 Erro ao verificar autenticação:', error);
+                showLogin();
+            }
+        }
+
+        function showApp() {
+            console.log('🎯 Mostrando aplicação...');
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('appContainer').style.display = 'block';
+        }
+
+        function showLogin() {
+            console.log('🔐 Mostrando tela de login...');
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('appContainer').style.display = 'none';
+            isAuthenticated = false;
+        }
+
+        async function login(username, password) {
+            try {
+                console.log('📤 Enviando credenciais...');
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ username, password })
+                });
+                
+                console.log('📥 Resposta do login:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('✅ Resposta do servidor:', data);
+                    
+                    if (data.success) {
+                        console.log('🎉 Login bem-sucedido!');
+                        isAuthenticated = true;
+                        showApp();
+                        initializeApp();
+                        return true;
+                    } else {
+                        showLoginError(data.message);
+                        return false;
+                    }
+                } else {
+                    const errorData = await response.json();
+                    showLoginError(errorData.message || 'Erro no servidor');
+                    return false;
+                }
+            } catch (error) {
+                console.error('💥 Erro no login:', error);
+                showLoginError('Erro de conexão com o servidor');
+                return false;
+            }
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', { 
+                    method: 'POST',
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    showLogin();
+                }
+            } catch (error) {
+                console.error('Erro no logout:', error);
+                showLogin();
+            }
+        }
+
+        function showLoginError(message) {
+            const alert = document.getElementById('loginAlert');
+            alert.textContent = message;
+            alert.classList.remove('d-none');
+        }
+
+        function initializeApp() {
+            console.log('🚀 Inicializando aplicação...');
+            try {
+                setupNavigation();
+                loadInitialData();
+                setupForms();
+                setupFotoPreview();
+                console.log('✅ Aplicação inicializada com sucesso');
+            } catch (error) {
+                console.error('❌ Erro ao inicializar aplicação:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('📄 Página carregada');
+            
+            document.getElementById('loginForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                console.log('🔄 Processando formulário de login...');
+                
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                const alert = document.getElementById('loginAlert');
+                
+                alert.classList.add('d-none');
+                
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Entrando...';
+                submitBtn.disabled = true;
+                
+                const success = await login(username, password);
+                console.log('📋 Resultado do login:', success);
+                
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            });
+            
+            checkAuth();
+        });
+
+        const API_CONFIG = {
+            baseUrl: '',
+            endpoints: {
+                avarias: '/api/avarias',
+                dashboard: '/api/dashboard',
+                causas: '/api/causas',
+                locais: '/api/locais',
+                produtos: '/api/produtos',
+                tiposAvaria: '/api/tipos-avaria',
+                configuracoes: '/api/configuracoes',
+                upload: '/api/upload',
+                analiseCausas: '/api/relatorios/analise-causas',
+                relatorioFinanceiro: '/api/relatorios/financeiro'
+            }
+        };
+
+        let avarias = [];
+        let causas = [];
+        let locais = [];
+        let produtos = [];
+        let tiposAvaria = [];
+        let fotosSelecionadas = [];
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                    document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.getAttribute('data-page')).classList.add('active');
+                    loadPageData(this.getAttribute('data-page'));
+                });
+            });
+        }
+
+        async function loadInitialData() {
+            await loadDashboard();
+            await loadFormOptions();
+            await loadCausas();
+        }
+
+        async function loadPageData(page) {
+            if (!isAuthenticated) {
+                showLogin();
+                return;
+            }
+            
+            if (page === 'dashboard') {
+                await loadDashboard();
+            } else if (page === 'lista') {
+                await loadAvarias();
+            } else if (page === 'configuracoes') {
+                await loadCausas();
+            } else if (page === 'relatorios') {
+                await carregarFiltrosRelatorios();
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const response = await fetch(API_CONFIG.endpoints.dashboard, {
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                
+                document.getElementById('totalAvarias').textContent = data.totalAvarias;
+                document.getElementById('valorPerdas').textContent = `R$ ${data.valorPerdas.toFixed(2)}`;
+                document.getElementById('causaPrincipal').textContent = data.causaPrincipal;
+                document.getElementById('produtoMaisAfetado').textContent = data.produtoMaisAfetado;
+
+                renderizarGraficos(data);
+            } catch (error) {
+                console.error('Erro ao carregar dashboard:', error);
+                showToast('Erro ao carregar dashboard', 'error');
+            }
+        }
+
+async function loadAvarias() {
+    try {
+        const response = await fetch(API_CONFIG.endpoints.avarias, {
+            credentials: 'include'
+        });
+        avarias = await response.json();
+        
+        const lista = document.getElementById('listaAvarias');
+        if (avarias.length === 0) {
+            lista.innerHTML = '<p class="text-center">Nenhuma avaria registrada</p>';
+        } else {
+            lista.innerHTML = avarias.map(avaria => {
+                const fotosArray = Array.isArray(avaria.fotos) ? avaria.fotos : (avaria.fotos ? [avaria.fotos] : []);
+                
+                const fotosSanitizadas = fotosArray.map(foto => {
+                    if (typeof foto === 'string') {
+                        return foto
+                            .replace(/^\{?\"/, '')
+                            .replace(/\"\}?$/, '')
+                            .replace(/^\[|\]$/g, '')
+                            .trim();
+                    }
+                    return foto;
+                }).filter(foto => foto && foto !== '');
+
+                console.log(`📸 Avaria ${avaria.id} - Fotos sanitizadas:`, fotosSanitizadas);
+                
+                return `
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h5 class="card-title">${avaria.id} - ${avaria.produto}</h5>
+                                <p class="card-text"><strong>Local:</strong> ${avaria.local} | <strong>Causa:</strong> ${avaria.causa}</p>
+                                <p class="card-text">${avaria.descricao}</p>
+                                ${fotosSanitizadas.length > 0 ? `
+                                    <div class="mt-2">
+                                        <strong>Fotos:</strong>
+                                        <div class="d-flex flex-wrap mt-1">
+                                            ${fotosSanitizadas.map(foto => {
+                                                const fotoUrl = foto && typeof foto === 'string' ? foto.trim() : '';
+                                                if (!fotoUrl) return '';
+                                                
+                                                const cleanUrl = fotoUrl
+                                                    .replace(/^\{?\"/, '')
+                                                    .replace(/\"\}?$/, '')
+                                                    .replace(/^\[|\]$/g, '')
+                                                    .trim();
+                                                
+                                                return `
+                                                    <img src="${cleanUrl}" 
+                                                         class="foto-preview rounded me-2 mb-2" 
+                                                         style="height: 60px; cursor: pointer;" 
+                                                         data-foto-url="${cleanUrl}"
+                                                         title="Clique para ampliar">
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="col-md-4 text-end">
+                                <p class="card-text"><strong>Valor:</strong> R$ ${avaria.valor.toFixed(2)}</p>
+                                <p class="card-text"><strong>Quantidade:</strong> ${avaria.quantidade} peças</p>
+                                <span class="badge ${avaria.status === 'pendente' ? 'bg-warning' : 'bg-success'}">${avaria.status}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `}).join('');
+        }
+        
+        setTimeout(() => {
+            document.querySelectorAll('.foto-preview').forEach(img => {
+                img.addEventListener('click', function() {
+                    const url = this.getAttribute('data-foto-url');
+                    console.log('📸 Foto clicada - URL:', url);
+                    if (url) {
+                        abrirFoto(url);
+                    } else {
+                        console.error('URL não encontrada no data attribute');
+                        showToast('Erro ao abrir a foto: URL inválida', 'error');
+                    }
+                });
+                
+                img.addEventListener('error', function() {
+                    console.error('❌ Erro ao carregar imagem:', this.src);
+                    this.style.opacity = '0.5';
+                    this.title = 'Erro ao carregar imagem';
+                });
+                
+                img.addEventListener('load', function() {
+                    console.log('✅ Imagem carregada com sucesso:', this.src);
+                });
+            });
+        }, 100);
+        
+    } catch (error) {
+        console.error('Erro ao carregar avarias:', error);
+        document.getElementById('listaAvarias').innerHTML = `
+            <div class="alert alert-danger">
+                <strong>Erro ao carregar avarias:</strong> ${error.message}
+            </div>
+        `;
+    }
+}
+
+        async function loadFormOptions() {
+            try {
+
+                const locaisResponse = await fetch(API_CONFIG.endpoints.locais, {
+                    credentials: 'include'
+                });
+                locais = await locaisResponse.json();
+                const selectLocal = document.getElementById('localAvaria');
+                selectLocal.innerHTML = '<option value="" selected disabled>Selecione o local</option>';
+                locais.forEach(local => {
+                    const option = document.createElement('option');
+                    option.value = local.id;
+                    option.textContent = local.nome;
+                    selectLocal.appendChild(option);
+                });
+
+                const produtosResponse = await fetch(API_CONFIG.endpoints.produtos, {
+                    credentials: 'include'
+                });
+                produtos = await produtosResponse.json();
+                const selectProduto = document.getElementById('tipoProduto');
+                selectProduto.innerHTML = '<option value="" selected disabled>Selecione o tipo</option>';
+                produtos.forEach(produto => {
+                    const option = document.createElement('option');
+                    option.value = produto.id;
+                    option.textContent = produto.nome;
+                    selectProduto.appendChild(option);
+                });
+
+                const tiposResponse = await fetch(API_CONFIG.endpoints.tiposAvaria, {
+                    credentials: 'include'
+                });
+                tiposAvaria = await tiposResponse.json();
+                const selectTipoAvaria = document.getElementById('tipoAvaria');
+                selectTipoAvaria.innerHTML = '<option value="" selected disabled>Selecione o tipo</option>';
+                tiposAvaria.forEach(tipo => {
+                    const option = document.createElement('option');
+                    option.value = tipo.id;
+                    option.textContent = tipo.nome;
+                    selectTipoAvaria.appendChild(option);
+                });
+
+                await loadCausasForForm();
+
+            } catch (error) {
+                console.error('Erro ao carregar opções:', error);
+                showToast('Erro ao carregar opções do formulário', 'error');
+            }
+        }
+
+        async function loadCausasForForm() {
+            try {
+                const causasResponse = await fetch(API_CONFIG.endpoints.causas, {
+                    credentials: 'include'
+                });
+                causas = await causasResponse.json();
+                const selectCausa = document.getElementById('causaProvavel');
+                selectCausa.innerHTML = '<option value="" selected disabled>Selecione a causa</option>';
+                causas.forEach(causa => {
+                    const option = document.createElement('option');
+                    option.value = causa.id;
+                    option.textContent = causa.nome;
+                    selectCausa.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Erro ao carregar causas:', error);
+            }
+        }
+
+        async function loadCausas() {
+            try {
+                const response = await fetch(API_CONFIG.endpoints.causas, {
+                    credentials: 'include'
+                });
+                causas = await response.json();
+                
+                const lista = document.getElementById('listaCausas');
+                if (causas.length === 0) {
+                    lista.innerHTML = '<p class="text-center">Nenhuma causa cadastrada</p>';
+                } else {
+                    lista.innerHTML = causas.map(causa => `
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                            <span>${causa.nome}</span>
+                            <button class="btn btn-sm btn-outline-danger" onclick="removerCausa(${causa.id})">Remover</button>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                console.error('Erro ao carregar causas:', error);
+            }
+        }
+
+        function setupForms() {
+            document.getElementById('avariaForm').addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                const btnSubmit = this.querySelector('button[type="submit"]');
+                const originalText = btnSubmit.innerHTML;
+                btnSubmit.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Registrando...';
+                btnSubmit.disabled = true;
+
+                try {
+                    const fotosInput = document.getElementById('fotos');
+                    let fotosUrls = [];
+
+                    if (fotosInput.files.length > 0) {
+                        const formData = new FormData();
+                        for (let i = 0; i < fotosInput.files.length; i++) {
+                            formData.append('fotos', fotosInput.files[i]);
+                        }
+                        
+                        const uploadResponse = await fetch(API_CONFIG.endpoints.upload, {
+                            method: 'POST',
+                            credentials: 'include',
+                            body: formData
+                        });
+                        
+                        if (uploadResponse.ok) {
+                            const uploadResult = await uploadResponse.json();
+                            fotosUrls = uploadResult.urls.map(url => {
+                                if (url.startsWith('http')) {
+                                    return url;
+                                } else {
+                                    return `http://localhost:3000${url.startsWith('/') ? url : '/' + url}`;
+                                }
+                            });
+                        } else {
+                            throw new Error('Erro no upload das fotos');
+                        }
+                    }
+
+                    const avariaData = {
+                        data: document.getElementById('dataAvaria').value,
+                        hora: document.getElementById('horaAvaria').value,
+                        local: document.getElementById('localAvaria').value,
+                        funcionario: document.getElementById('funcionario').value,
+                        tipoProduto: document.getElementById('tipoProduto').value,
+                        dimensoes: document.getElementById('dimensoes').value,
+                        codigoProduto: document.getElementById('codigoProduto').value,
+                        lote: document.getElementById('lote').value,
+                        quantidade: parseInt(document.getElementById('quantidade').value),
+                        tipoAvaria: document.getElementById('tipoAvaria').value,
+                        causaProvavel: document.getElementById('causaProvavel').value,
+                        descricao: document.getElementById('descricao').value,
+                        valorEstimado: parseFloat(document.getElementById('valorEstimado').value),
+                        acoesCorretivas: document.getElementById('acoesCorretivas').value,
+                        fotos: fotosUrls
+                    };
+
+                    const response = await fetch(API_CONFIG.endpoints.avarias, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify(avariaData)
+                    });
+
+                    if (response.ok) {
+                        showToast('Avaria registrada com sucesso!', 'success');
+                        this.reset();
+                        document.getElementById('previewFotos').innerHTML = '';
+                        await loadDashboard();
+                    } else {
+                        throw new Error('Erro ao registrar avaria');
+                    }
+                } catch (error) {
+                    console.error('Erro ao registrar avaria:', error);
+                    showToast('Erro ao registrar avaria: ' + error.message, 'error');
+                } finally {
+                    btnSubmit.innerHTML = originalText;
+                    btnSubmit.disabled = false;
+                }
+            });
+
+            document.getElementById('btnAdicionarCausa').addEventListener('click', async function() {
+                const novaCausa = document.getElementById('novaCausa').value.trim();
+                if (!novaCausa) {
+                    showToast('Digite uma causa', 'error');
+                    return;
+                }
+
+                try {
+                    const response = await fetch(API_CONFIG.endpoints.causas, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify({ nome: novaCausa })
+                    });
+
+                    if (response.ok) {
+                        showToast('Causa adicionada com sucesso!', 'success');
+                        document.getElementById('novaCausa').value = '';
+                        await loadCausas();
+                        await loadCausasForForm();
+                    }
+                } catch (error) {
+                    console.error('Erro ao adicionar causa:', error);
+                    showToast('Erro ao adicionar causa', 'error');
+                }
+            });
+        }
+
+        function setupFotoPreview() {
+            document.getElementById('fotos').addEventListener('change', function(e) {
+                const preview = document.getElementById('previewFotos');
+                preview.innerHTML = '';
+                
+                const files = e.target.files;
+                if (files.length > 5) {
+                    showToast('Máximo de 5 fotos permitido', 'error');
+                    this.value = '';
+                    return;
+                }
+
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    if (file.size > 5 * 1024 * 1024) {
+                        showToast(`A imagem ${file.name} é muito grande (máx. 5MB)`, 'error');
+                        continue;
+                    }
+
+                    const reader = new FileReader();
+                    
+                    reader.onload = function(e) {
+                        const col = document.createElement('div');
+                        col.className = 'col-md-2 mb-2';
+                        col.innerHTML = `
+                            <div class="card position-relative">
+                                <img src="${e.target.result}" class="card-img-top foto-preview">
+                                <button type="button" class="btn-close position-absolute top-0 end-0 m-1" onclick="removerFotoPreview(this)"></button>
+                            </div>
+                        `;
+                        preview.appendChild(col);
+                    };
+                    
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        function removerFotoPreview(btn) {
+            btn.closest('.col-md-2').remove();
+        }
+
+       // Abrir foto em tamanho maior - VERSÃO COMPLETAMENTE CORRIGIDA
+function abrirFoto(url) {
+    try {
+        console.log('🔍 Iniciando abertura da foto:', url);
+        
+        if (!url || typeof url !== 'string') {
+            console.error('URL da foto inválida:', url);
+            showToast('URL da foto inválida', 'error');
+            return;
+        }
+        
+        // ✅ CORREÇÃO COMPLETA: Sanitização robusta da URL
+        let cleanUrl = url
+            .replace(/^\{?\"/, '')      // Remove {"
+            .replace(/\"\}?$/, '')      // Remove "}
+            .replace(/^\[|\]$/g, '')    // Remove [ e ]
+            .replace(/^\"|\"$/g, '')    // Remove aspas no início/fim
+            .replace(/^\\\"|\\\"$/g, '') // Remove \" escapados
+            .trim();
+        
+        // Se a URL estiver vazia após limpeza
+        if (!cleanUrl) {
+            console.error('URL vazia após sanitização');
+            showToast('URL da foto vazia', 'error');
+            return;
+        }
+        
+        // ✅ CORREÇÃO: Garantir que a URL seja absoluta
+        if (!cleanUrl.startsWith('http') && !cleanUrl.startsWith('/')) {
+            cleanUrl = '/' + cleanUrl;
+        }
+        
+        // Se for URL relativa, transformar em absoluta
+        if (cleanUrl.startsWith('/') && !cleanUrl.startsWith('http')) {
+            cleanUrl = window.location.origin + cleanUrl;
+        }
+        
+        console.log('📸 URL final para abertura:', cleanUrl);
+        
+        // ✅ CORREÇÃO: Verificar se a URL é válida
+        try {
+            new URL(cleanUrl);
+        } catch (e) {
+            console.error('URL inválida:', cleanUrl);
+            showToast('URL da foto inválida', 'error');
+            return;
+        }
+        
+        // Abrir em nova aba
+        const novaAba = window.open(cleanUrl, '_blank', 'noopener,noreferrer');
+        
+        if (!novaAba) {
+            showToast('Permita pop-ups para visualizar as fotos', 'warning');
+            // Fallback: abrir na mesma janela
+            window.location.href = cleanUrl;
+        }
+        
+    } catch (error) {
+        console.error('💥 Erro crítico ao abrir foto:', error);
+        showToast('Erro ao abrir a foto: ' + error.message, 'error');
+    }
+}
+
+// Função para debug das URLs de fotos
+function debugFotos(avariaId, fotosArray) {
+    console.log(`🔍 DEBUG Fotos - Avaria ${avariaId}:`, {
+        arrayOriginal: fotosArray,
+        arraySanitizado: fotosArray.map(foto => {
+            if (typeof foto === 'string') {
+                return {
+                    original: foto,
+                    sanitizada: foto
+                        .replace(/^\{?\"/, '')
+                        .replace(/\"\}?$/, '')
+                        .replace(/^\[|\]$/g, '')
+                        .trim(),
+                    tipo: typeof foto
+                };
+            }
+            return { original: foto, tipo: typeof foto };
+        })
+    });
+}
+
+        // Remover causa
+        async function removerCausa(id) {
+            if (!confirm('Tem certeza que deseja remover esta causa?')) return;
+
+            try {
+                const response = await fetch(`${API_CONFIG.endpoints.causas}/${id}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    showToast('Causa removida com sucesso!', 'success');
+                    await loadCausas();
+                    await loadCausasForForm();
+                }
+            } catch (error) {
+                console.error('Erro ao remover causa:', error);
+                showToast('Erro ao remover causa', 'error');
+            }
+        }
+
+        // Função para renderizar gráficos
+        function renderizarGraficos(dashboardData) {
+            if (!dashboardData.graficos) return;
+
+            const graficos = dashboardData.graficos;
+
+            // Gráfico de causas (Pizza)
+            const ctxCausas = document.getElementById('causasChart').getContext('2d');
+            if (window.causasChartInstance) {
+                window.causasChartInstance.destroy();
+            }
+            window.causasChartInstance = new Chart(ctxCausas, {
+                type: 'doughnut',
+                data: {
+                    labels: graficos.causas.map(item => item.nome),
+                    datasets: [{
+                        data: graficos.causas.map(item => item.quantidade),
+                        backgroundColor: [
+                            '#3498db', '#e74c3c', '#f39c12', '#2ecc71', '#9b59b6'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de produtos (Barras)
+            const ctxProdutos = document.getElementById('produtosChart').getContext('2d');
+            if (window.produtosChartInstance) {
+                window.produtosChartInstance.destroy();
+            }
+            window.produtosChartInstance = new Chart(ctxProdutos, {
+                type: 'bar',
+                data: {
+                    labels: graficos.produtos.map(item => item.nome),
+                    datasets: [{
+                        label: 'Quantidade de Avarias',
+                        data: graficos.produtos.map(item => item.quantidade),
+                        backgroundColor: '#3498db'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de tendência (Linha)
+            const ctxTendencia = document.getElementById('tendenciaChart').getContext('2d');
+            if (window.tendenciaChartInstance) {
+                window.tendenciaChartInstance.destroy();
+            }
+            window.tendenciaChartInstance = new Chart(ctxTendencia, {
+                type: 'line',
+                data: {
+                    labels: graficos.tendenciaMensal.map(item => {
+                        const [ano, mes] = item.mes.split('-');
+                        return `${mes}/${ano}`;
+                    }),
+                    datasets: [{
+                        label: 'Avarias por Mês',
+                        data: graficos.tendenciaMensal.map(item => item.quantidade),
+                        borderColor: '#3498db',
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // =============================================
+        // FUNÇÕES PARA RELATÓRIOS DETALHADOS
+        // =============================================
+
+        // 📊 ANÁLISE POR CAUSA - FUNÇÃO ATUALIZADA
+        async function gerarAnaliseCausas() {
+            try {
+                const dataInicio = document.getElementById('dataInicio').value;
+                const dataFim = document.getElementById('dataFim').value;
+                
+                // Mostrar loading
+                const container = document.getElementById('resultadoRelatorio');
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Carregando...</span>
+                        </div>
+                        <p class="mt-2">Gerando análise de causas...</p>
+                    </div>
+                `;
+
+                const params = new URLSearchParams();
+                if (dataInicio) params.append('dataInicio', dataInicio);
+                if (dataFim) params.append('dataFim', dataFim);
+
+                const response = await fetch(`${API_CONFIG.endpoints.analiseCausas}?${params}`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) throw new Error('Erro ao carregar dados');
+                
+                const data = await response.json();
+                exibirAnaliseCausas(data);
+                
+            } catch (error) {
+                console.error('Erro ao gerar análise de causas:', error);
+                showToast('Erro ao gerar análise de causas', 'error');
+                document.getElementById('resultadoRelatorio').innerHTML = `
+                    <div class="alert alert-danger">
+                        Erro ao carregar análise: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function exibirAnaliseCausas(data) {
+            const container = document.getElementById('resultadoRelatorio');
+            
+            const { analiseCausas, totais, evolucaoMensal, periodo } = data;
+            
+            let html = `
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4>📊 Análise Detalhada por Causa</h4>
+                    <button class="btn btn-outline-primary btn-sm" onclick="exportarAnaliseCausas()">
+                        <i class="fas fa-download me-1"></i>Exportar PDF
+                    </button>
+                </div>
+                
+                <!-- CARDS RESUMO -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body text-center">
+                                <h5>${totais.total_avarias || 0}</h5>
+                                <small>Total de Avarias</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h5>R$ ${parseFloat(totais.total_valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</h5>
+                                <small>Valor Total em Perdas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h5>${totais.total_pecas || 0}</h5>
+                                <small>Peças Avariadas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body text-center">
+                                <h5>${analiseCausas.length}</h5>
+                                <small>Causas Identificadas</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PERÍODO ANALISADO -->
+                <div class="alert alert-info mb-4">
+                    <strong>Período Analisado:</strong> ${periodo.dataInicio} à ${periodo.dataFim}
+                </div>
+
+                <!-- TABELA DETALHADA -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">📈 Detalhamento por Causa</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Causa</th>
+                                        <th>Avarias</th>
+                                        <th>% do Total</th>
+                                        <th>Peças</th>
+                                        <th>Valor Total</th>
+                                        <th>Valor Médio</th>
+                                        <th>Impacto</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+            `;
+
+            analiseCausas.forEach(causa => {
+                const impacto = causa.total_valor > (totais.total_valor * 0.3) ? '🔴 Alto' : 
+                               causa.total_valor > (totais.total_valor * 0.15) ? '🟡 Médio' : '🟢 Baixo';
+                
+                html += `
+                    <tr>
+                        <td><strong>${causa.causa}</strong></td>
+                        <td>${causa.total_avarias}</td>
+                        <td>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar" role="progressbar" 
+                                     style="width: ${causa.percentual_total}%"
+                                     aria-valuenow="${causa.percentual_total}" 
+                                     aria-valuemin="0" aria-valuemax="100">
+                                    ${parseFloat(causa.percentual_total).toFixed(1)}%
+                                </div>
+                            </div>
+                        </td>
+                        <td>${causa.total_pecas}</td>
+                        <td class="text-danger fw-bold">R$ ${parseFloat(causa.total_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                        <td>R$ ${parseFloat(causa.valor_medio_por_avaria).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                        <td>${impacto}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRÁFICOS -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">📋 Distribuição por Causa</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="graficoPizzaCausas" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">💸 Valor por Causa (R$)</h6>
+                            </div>
+                            <div class="card-body">
+                                <canvas id="graficoBarrasCausas" height="250"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECOMENDAÇÕES -->
+                <div class="card mt-4 border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h6 class="card-title mb-0">💡 Recomendações</h6>
+                    </div>
+                    <div class="card-body">
+                        ${gerarRecomendacoesCausas(analiseCausas, totais)}
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // Renderizar gráficos
+            renderizarGraficosAnaliseCausas(analiseCausas);
+        }
+
+        // 💰 RELATÓRIO FINANCEIRO - FUNÇÃO ATUALIZADA
+        async function gerarRelatorioFinanceiro() {
+            try {
+                const dataInicio = document.getElementById('dataInicio').value;
+                const dataFim = document.getElementById('dataFim').value;
+                
+                // Mostrar loading
+                const container = document.getElementById('resultadoRelatorio');
+                container.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Carregando...</span>
+                        </div>
+                        <p class="mt-2">Gerando relatório financeiro...</p>
+                    </div>
+                `;
+
+                const params = new URLSearchParams();
+                if (dataInicio) params.append('dataInicio', dataInicio);
+                if (dataFim) params.append('dataFim', dataFim);
+
+                const response = await fetch(`${API_CONFIG.endpoints.relatorioFinanceiro}?${params}`, {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) throw new Error('Erro ao carregar dados');
+                
+                const data = await response.json();
+                exibirRelatorioFinanceiro(data);
+                
+            } catch (error) {
+                console.error('Erro ao gerar relatório financeiro:', error);
+                showToast('Erro ao gerar relatório financeiro', 'error');
+                document.getElementById('resultadoRelatorio').innerHTML = `
+                    <div class="alert alert-danger">
+                        Erro ao carregar relatório: ${error.message}
+                    </div>
+                `;
+            }
+        }
+
+        function exibirRelatorioFinanceiro(data) {
+            const container = document.getElementById('resultadoRelatorio');
+            
+            const { resumo, perdasMensais, topProdutos, topCausas, projecao, periodo } = data;
+            
+            let html = `
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4>💰 Relatório Financeiro - Análise de Perdas</h4>
+                    <button class="btn btn-outline-primary btn-sm" onclick="exportarRelatorioFinanceiro()">
+                        <i class="fas fa-download me-1"></i>Exportar PDF
+                    </button>
+                </div>
+                
+                <!-- CARDS PRINCIPAIS -->
+                <div class="row mb-4">
+                    <div class="col-md-3">
+                        <div class="card bg-danger text-white">
+                            <div class="card-body text-center">
+                                <h4>R$ ${parseFloat(resumo.total_perdas || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</h4>
+                                <small>Total em Perdas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-warning text-dark">
+                            <div class="card-body text-center">
+                                <h4>${resumo.total_avarias || 0}</h4>
+                                <small>Avarias Registradas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-info text-white">
+                            <div class="card-body text-center">
+                                <h4>${resumo.total_pecas_avariadas || 0}</h4>
+                                <small>Peças Avariadas</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-success text-white">
+                            <div class="card-body text-center">
+                                <h4>R$ ${parseFloat(projecao?.projecao_proximo_mes || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</h4>
+                                <small>Projeção Próximo Mês</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ESTATÍSTICAS DETALHADAS -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">📈 Estatísticas Financeiras</h6>
+                            </div>
+                            <div class="card-body">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Valor Médio por Avaria:</strong></td>
+                                        <td class="text-end">R$ ${parseFloat(resumo.valor_medio_por_avaria || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Maior Valor:</strong></td>
+                                        <td class="text-end text-danger">R$ ${parseFloat(resumo.maior_valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Menor Valor:</strong></td>
+                                        <td class="text-end text-success">R$ ${parseFloat(resumo.menor_valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Locais Afetados:</strong></td>
+                                        <td class="text-end">${resumo.locais_afetados || 0}</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Tipos de Produto:</strong></td>
+                                        <td class="text-end">${resumo.tipos_produto_afetados || 0}</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card">
+                            <div class="card-header">
+                                <h6 class="card-title mb-0">🎯 Top 5 Produtos com Maiores Perdas</h6>
+                            </div>
+                            <div class="card-body">
+            `;
+
+            if (topProdutos.length > 0) {
+                topProdutos.forEach((produto, index) => {
+                    html += `
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between">
+                                <span>${index + 1}. ${produto.produto}</span>
+                                <strong class="text-danger">R$ ${parseFloat(produto.total_perdas).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-danger" style="width: ${(produto.total_perdas / topProdutos[0].total_perdas) * 100}%"></div>
+                            </div>
+                            <small class="text-muted">${produto.total_avarias} avarias • ${produto.total_pecas} peças</small>
+                        </div>
+                    `;
+                });
+            } else {
+                html += `<p class="text-muted">Nenhum dado disponível</p>`;
+            }
+
+            html += `
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRÁFICO EVOLUÇÃO MENSAL -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">📅 Evolução das Perdas Mensais</h6>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="graficoEvolucaoMensal" height="100"></canvas>
+                    </div>
+                </div>
+
+                <!-- TABELA DETALHADA MENSAL -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h6 class="card-title mb-0">📋 Detalhamento Mensal</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Mês</th>
+                                        <th>Avarias</th>
+                                        <th>Peças Avariadas</th>
+                                        <th>Total em Perdas (R$)</th>
+                                        <th>Média por Avaria (R$)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+            `;
+
+            perdasMensais.forEach(mes => {
+                const media = mes.total_avarias > 0 ? (mes.total_perdas / mes.total_avarias) : 0;
+                html += `
+                    <tr>
+                        <td><strong>${mes.mes_formatado}</strong></td>
+                        <td>${mes.total_avarias}</td>
+                        <td>${mes.total_pecas}</td>
+                        <td class="text-danger fw-bold">R$ ${parseFloat(mes.total_perdas).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                        <td>R$ ${parseFloat(media).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ANÁLISE E RECOMENDAÇÕES -->
+                <div class="card border-primary">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="card-title mb-0">💡 Análise Financeira e Recomendações</h6>
+                    </div>
+                    <div class="card-body">
+                        ${gerarAnaliseFinanceira(resumo, topCausas, projecao)}
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // Renderizar gráficos
+            renderizarGraficosFinanceiro(perdasMensais, topCausas);
+        }
+
+        // 📈 FUNÇÕES AUXILIARES PARA GRÁFICOS E ANÁLISES
+        function renderizarGraficosAnaliseCausas(analiseCausas) {
+            // Gráfico de Pizza - Distribuição por Causa
+            const ctxPizza = document.getElementById('graficoPizzaCausas').getContext('2d');
+            new Chart(ctxPizza, {
+                type: 'doughnut',
+                data: {
+                    labels: analiseCausas.map(item => item.causa),
+                    datasets: [{
+                        data: analiseCausas.map(item => item.total_avarias),
+                        backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40', '#FF6384', '#C9CBCF']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        title: {
+                            display: true,
+                            text: 'Distribuição de Avarias por Causa'
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Barras - Valor por Causa
+            const ctxBarras = document.getElementById('graficoBarrasCausas').getContext('2d');
+            new Chart(ctxBarras, {
+                type: 'bar',
+                data: {
+                    labels: analiseCausas.map(item => item.causa),
+                    datasets: [{
+                        label: 'Valor Total (R$)',
+                        data: analiseCausas.map(item => item.total_valor),
+                        backgroundColor: '#E74C3C'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Valor das Perdas por Causa'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderizarGraficosFinanceiro(perdasMensais, topCausas) {
+            // Gráfico de Linha - Evolução Mensal
+            const ctxEvolucao = document.getElementById('graficoEvolucaoMensal').getContext('2d');
+            new Chart(ctxEvolucao, {
+                type: 'line',
+                data: {
+                    labels: perdasMensais.map(item => item.mes_formatado),
+                    datasets: [{
+                        label: 'Perdas Mensais (R$)',
+                        data: perdasMensais.map(item => item.total_perdas),
+                        borderColor: '#E74C3C',
+                        backgroundColor: 'rgba(231, 76, 60, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: {
+                            display: true,
+                            text: 'Evolução das Perdas Financeiras'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return 'R$ ' + value.toLocaleString('pt-BR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function gerarRecomendacoesCausas(analiseCausas, totais) {
+            if (analiseCausas.length === 0) {
+                return '<p class="text-muted">Não há dados suficientes para gerar recomendações.</p>';
+            }
+
+            const causaPrincipal = analiseCausas[0];
+            let recomendacoes = '';
+
+            if (causaPrincipal.percentual_total > 30) {
+                recomendacoes += `
+                    <div class="alert alert-warning">
+                        <strong>🚨 Atenção:</strong> A causa "${causaPrincipal.causa}" representa 
+                        <strong>${parseFloat(causaPrincipal.percentual_total).toFixed(1)}%</strong> 
+                        do total de avarias. Recomenda-se ação imediata.
+                    </div>
+                `;
+            }
+
+            recomendacoes += `
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">
+                        <strong>🎯 Foco Principal:</strong> Implementar programa de treinamento específico para "${causaPrincipal.causa}"
+                    </li>
+                    <li class="list-group-item">
+                        <strong>📊 Monitoramento:</strong> Acompanhar semanalmente os indicadores da causa principal
+                    </li>
+                    <li class="list-group-item">
+                        <strong>🛠️ Ações Imediatas:</strong> Revisar procedimentos relacionados às 3 principais causas
+                    </li>
+                </ul>
+            `;
+
+            return recomendacoes;
+        }
+
+        function gerarAnaliseFinanceira(resumo, topCausas, projecao) {
+            let analise = '';
+
+            // Análise do valor médio
+            if (resumo.valor_medio_por_avaria > 1000) {
+                analise += `
+                    <div class="alert alert-warning">
+                        <strong>💰 Alto Valor Médio:</strong> O valor médio por avaria está elevado 
+                        (R$ ${parseFloat(resumo.valor_medio_por_avaria).toLocaleString('pt-BR', {minimumFractionDigits: 2})}). 
+                        Recomenda-se análise detalhada dos produtos de maior valor.
+                    </div>
+                `;
+            }
+
+            // Análise da projeção
+            if (projecao.projecao_proximo_mes > (resumo.total_perdas * 1.2)) {
+                analise += `
+                    <div class="alert alert-danger">
+                        <strong>📈 Tendência de Alta:</strong> A projeção para o próximo mês indica aumento nas perdas. 
+                        Ações corretivas devem ser implementadas urgentemente.
+                    </div>
+                `;
+            }
+
+            analise += `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>📋 Principais Causas Financeiras:</h6>
+                        <ul class="list-unstyled">
+            `;
+
+            topCausas.forEach((causa, index) => {
+                analise += `
+                    <li class="mb-1">
+                        <span class="badge bg-secondary me-2">${index + 1}</span>
+                        ${causa.causa}: 
+                        <strong class="text-danger">R$ ${parseFloat(causa.total_perdas).toLocaleString('pt-BR', {minimumFractionDigits: 2})}</strong>
+                    </li>
+                `;
+            });
+
+            analise += `
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>💡 Estratégias Recomendadas:</h6>
+                        <ul>
+                            <li>Otimizar processos nas áreas com maiores perdas</li>
+                            <li>Implementar controles de qualidade mais rigorosos</li>
+                            <li>Treinamento específico para as causas principais</li>
+                            <li>Revisar política de estocagem e manuseio</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+
+            return analise;
+        }
+
+       // 📤 FUNÇÕES DE EXPORTAÇÃO PDF - ATUALIZADAS
+function exportarAnaliseCausas() {
+    const dataInicio = document.getElementById('dataInicio').value;
+    const dataFim = document.getElementById('dataFim').value;
+    
+    const params = new URLSearchParams();
+    if (dataInicio) params.append('dataInicio', dataInicio);
+    if (dataFim) params.append('dataFim', dataFim);
+    
+    // Abrir em nova aba para download do PDF
+    window.open(`/api/exportar/analise-causas-pdf?${params}`, '_blank');
+    
+    showToast('PDF de análise de causas sendo gerado...', 'info');
+}
+
+function exportarRelatorioFinanceiro() {
+    const dataInicio = document.getElementById('dataInicio').value;
+    const dataFim = document.getElementById('dataFim').value;
+    
+    const params = new URLSearchParams();
+    if (dataInicio) params.append('dataInicio', dataInicio);
+    if (dataFim) params.append('dataFim', dataFim);
+    
+    window.open(`/api/exportar/relatorio-financeiro-pdf?${params}`, '_blank');
+    
+    showToast('PDF do relatório financeiro sendo gerado...', 'info');
+}
+
+        // FUNÇÕES EXISTENTES PARA RELATÓRIOS
+        async function carregarFiltrosRelatorios() {
+            // Carregar causas
+            const causasResponse = await fetch(API_CONFIG.endpoints.causas, {
+                credentials: 'include'
+            });
+            const causas = await causasResponse.json();
+            const selectCausa = document.getElementById('filtroCausaRelatorio');
+            selectCausa.innerHTML = '<option value="">Todas as causas</option>';
+            causas.forEach(causa => {
+                const option = document.createElement('option');
+                option.value = causa.id;
+                option.textContent = causa.nome;
+                selectCausa.appendChild(option);
+            });
+
+            // Carregar locais
+            const locaisResponse = await fetch(API_CONFIG.endpoints.locais, {
+                credentials: 'include'
+            });
+            const locais = await locaisResponse.json();
+            const selectLocal = document.getElementById('filtroLocalRelatorio');
+            selectLocal.innerHTML = '<option value="">Todos os locais</option>';
+            locais.forEach(local => {
+                const option = document.createElement('option');
+                option.value = local.id;
+                option.textContent = local.nome;
+                selectLocal.appendChild(option);
+            });
+
+            // Definir datas padrão (últimos 6 meses)
+            const dataFim = new Date();
+            const dataInicio = new Date();
+            dataInicio.setMonth(dataInicio.getMonth() - 6);
+
+            document.getElementById('dataInicio').value = dataInicio.toISOString().split('T')[0];
+            document.getElementById('dataFim').value = dataFim.toISOString().split('T')[0];
+        }
+
+        // Gerar relatório customizado
+        async function gerarRelatorioCustomizado() {
+            const dataInicio = document.getElementById('dataInicio').value;
+            const dataFim = document.getElementById('dataFim').value;
+            const causaId = document.getElementById('filtroCausaRelatorio').value;
+            const localId = document.getElementById('filtroLocalRelatorio').value;
+
+            // Construir query string
+            const params = new URLSearchParams();
+            if (dataInicio) params.append('dataInicio', dataInicio);
+            if (dataFim) params.append('dataFim', dataFim);
+            if (causaId) params.append('causa', causaId);
+            if (localId) params.append('local', localId);
+
+            try {
+                const response = await fetch(`${API_CONFIG.endpoints.avarias}?${params}`, {
+                    credentials: 'include'
+                });
+                const avarias = await response.json();
+                
+                exibirResultadoRelatorio(avarias);
+            } catch (error) {
+                console.error('Erro ao gerar relatório:', error);
+                showToast('Erro ao gerar relatório', 'error');
+            }
+        }
+
+        // Exibir resultados do relatório
+        function exibirResultadoRelatorio(avarias) {
+            const container = document.getElementById('resultadoRelatorio');
+            
+            if (avarias.length === 0) {
+                container.innerHTML = '<p class="text-center">Nenhuma avaria encontrada com os filtros selecionados</p>';
+                return;
+            }
+
+            // Calcular totais
+            const totalAvarias = avarias.length;
+            const totalValor = avarias.reduce((sum, avaria) => sum + avaria.valor, 0);
+            const totalPecas = avarias.reduce((sum, avaria) => sum + avaria.quantidade, 0);
+
+            let html = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5>Relatório Gerado</h5>
+                    <div>
+                        <span class="badge bg-primary me-2">Avarias: ${totalAvarias}</span>
+                        <span class="badge bg-success me-2">Peças: ${totalPecas}</span>
+                        <span class="badge bg-warning">Valor: R$ ${totalValor.toFixed(2)}</span>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Data</th>
+                                <th>Local</th>
+                                <th>Produto</th>
+                                <th>Causa</th>
+                                <th>Quantidade</th>
+                                <th>Valor (R$)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            avarias.forEach(avaria => {
+                html += `
+                    <tr>
+                        <td>${avaria.id}</td>
+                        <td>${new Date(avaria.data).toLocaleDateString('pt-BR')}</td>
+                        <td>${avaria.local}</td>
+                        <td>${avaria.produto}</td>
+                        <td>${avaria.causa}</td>
+                        <td>${avaria.quantidade}</td>
+                        <td>R$ ${avaria.valor.toFixed(2)}</td>
+                        <td><span class="badge ${avaria.status === 'pendente' ? 'bg-warning' : 'bg-success'}">${avaria.status}</span></td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // Funções de exemplo para outros relatórios
+        function gerarRelatorioMensal() {
+            const hoje = new Date();
+            const primeiroDiaMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+            
+            document.getElementById('dataInicio').value = primeiroDiaMes.toISOString().split('T')[0];
+            document.getElementById('dataFim').value = hoje.toISOString().split('T')[0];
+            
+            gerarRelatorioCustomizado();
+            showToast('Relatório mensal gerado', 'success');
+        }
+
+        // Exportar para CSV
+        function exportarParaCSV() {
+            const table = document.querySelector('#resultadoRelatorio table');
+            if (!table) {
+                showToast('Gere um relatório primeiro para exportar', 'error');
+                return;
+            }
+
+            let csv = [];
+            const rows = table.querySelectorAll('tr');
+
+            for (let i = 0; i < rows.length; i++) {
+                let row = [], cols = rows[i].querySelectorAll('td, th');
+                for (let j = 0; j < cols.length; j++) {
+                    row.push(cols[j].innerText);
+                }
+                csv.push(row.join(','));
+            }
+
+            const csvContent = "data:text/csv;charset=utf-8," + csv.join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', 'relatorio_avarias.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showToast('Relatório exportado para CSV', 'success');
+        }
+
+        // Toast notifications
+        function showToast(message, type) {
+            const toast = document.getElementById('successToast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toast.className = `toast align-items-center text-white border-0 ${type === 'success' ? 'bg-success' : 'bg-danger'}`;
+            toastMessage.textContent = message;
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
